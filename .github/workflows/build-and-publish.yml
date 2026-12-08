@@ -102,8 +102,8 @@ jobs:
         chmod +x installers/appimage/AppDir/usr/bin/LumenRGB
         chmod +x installers/appimage/AppDir/AppRun
 
-    - name: Install desktop-file-utils
-      run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
+    - name: Install AppImage dependencies
+      run: sudo apt-get update && sudo apt-get install -y desktop-file-utils libgpgme11t64
 
     - name: Download appimagetool
       run: |
