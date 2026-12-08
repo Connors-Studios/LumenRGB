@@ -81,7 +81,7 @@ jobs:
         overwrite_files: true
 
   linux_appimage:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
 
     steps:
