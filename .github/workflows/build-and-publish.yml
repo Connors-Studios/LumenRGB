@@ -40,8 +40,7 @@ jobs:
           --self-contained true \
           -p:PublishSingleFile=true \
           -p:IncludeNativeLibrariesForSelfExtract=true \
-          -p:Version=${{ env.VERSION }} \
-          -p:InformationalVersion=${{ env.TAG }}
+          -p:Version=${{ env.VERSION }}
 
     - name: Upload published output
       uses: actions/upload-artifact@v4
@@ -164,7 +163,6 @@ jobs:
           -c Release \
           -f net10.0-android \
           -p:Version=${{ env.VERSION }} \
-          -p:InformationalVersion=${{ env.TAG }} \
           -p:AndroidPackageFormat=apk
     
     - name: Rename APKs
