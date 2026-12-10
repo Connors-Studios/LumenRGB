@@ -29,6 +29,11 @@ jobs:
         VERSION="${TAG#v}"
         BODY=$(echo "$RELEASES" | jq -r '[.[] | select(.prerelease == false)][0].body // ""')
 
+        if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+          echo "No stable release found; skipping manifest generation."
+          exit 0
+        fi
+
         echo "TAG=$TAG" >> $GITHUB_ENV
         echo "VERSION=$VERSION" >> $GITHUB_ENV
 
