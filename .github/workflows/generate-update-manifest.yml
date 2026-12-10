@@ -48,11 +48,11 @@ jobs:
           "files": [
             {
               "type": "installer-exe",
-              "url": "https://github.com/${{ github.repository }}/releases/download/${TAG}/LumenRGB-Setup-${VERSION}.exe"
+              "url": "https://github.com/${{ github.repository }}/releases/download/${TAG}/LumenRGB-Setup-${TAG}.exe"
             },
             {
               "type": "appimage",
-              "url": "https://github.com/${{ github.repository }}/releases/download/${TAG}/LumenRGB-${VERSION}.AppImage"
+              "url": "https://github.com/${{ github.repository }}/releases/download/${TAG}/LumenRGB-${TAG}.AppImage"
             }
           ]
         }

@@ -53,7 +53,7 @@ FunctionEnd
 ; ---------------------------------------
 ; Installer Metadata
 ; ---------------------------------------
-OutFile "LumenRGB-Setup-${VERSION}.exe"
+OutFile "LumenRGB-Setup-${TAG}.exe"
 Name "LumenRGB"
 InstallDir "$PROGRAMFILES\LumenRGB"
 InstallDirRegKey HKLM "Software\LumenRGB" "InstallLocation"
