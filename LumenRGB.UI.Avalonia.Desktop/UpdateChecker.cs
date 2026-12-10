@@ -15,6 +15,12 @@ namespace LumenRGB.UI.Avalonia.Desktop
     {
         private static readonly HttpClient _http = new();
 
+        // Optional callback used to report status text to the UI (e.g. the splash screen).
+        // The caller is responsible for marshalling to the UI thread.
+        public static Action<string>? StatusReporter { get; set; }
+
+        private static void Report(string text) => StatusReporter?.Invoke(text);
+
         static UpdateChecker()
         {
             // Add a User-Agent header to avoid being blocked by some servers (e.g., GitHub)
@@ -30,6 +36,7 @@ namespace LumenRGB.UI.Avalonia.Desktop
             try
             {
                 // Fetch the update manifest
+                Report("Checking for updates…");
                 var json = await _http.GetStringAsync(ManifestUrl);
 
                 // Deserialize the manifest
@@ -40,6 +47,7 @@ namespace LumenRGB.UI.Avalonia.Desktop
                     return;
 
                 // Compare versions to see if an update is needed
+                Report("Checking version…");
                 if (!IsNewer(manifest.Version))
                     return;
 
@@ -154,14 +162,12 @@ namespace LumenRGB.UI.Avalonia.Desktop
         {
             try
             {
-                // Download the installer to a temporary location
+                // Download the installer to a temporary location (with progress)
                 var temp = Path.Combine(Path.GetTempPath(), "LumenRGB-Update.exe");
-
-                // Download the installer
-                var data = await _http.GetByteArrayAsync(url);
-                await File.WriteAllBytesAsync(temp, data);
+                await DownloadWithProgress(url, temp);
 
                 // Start the installer with silent and relaunch arguments
+                Report("Installing update…");
                 var proc = Process.Start(new ProcessStartInfo
                 {
                     FileName = temp,
@@ -192,9 +198,8 @@ namespace LumenRGB.UI.Avalonia.Desktop
                 // Move current executable to .old
                 File.Move(exe, old, true);
 
-                // Download the new AppImage
-                var data = await _http.GetByteArrayAsync(url);
-                await File.WriteAllBytesAsync(newFile, data);
+                // Download the new AppImage (with progress)
+                await DownloadWithProgress(url, newFile);
 
                 // Make the new file executable
                 Process.Start(new ProcessStartInfo
@@ -204,6 +209,7 @@ namespace LumenRGB.UI.Avalonia.Desktop
                 })?.WaitForExit();
 
                 // Start the new executable
+                Report("Installing update…");
                 Process.Start(newFile);
 
                 // Exit current application
@@ -213,6 +219,50 @@ namespace LumenRGB.UI.Avalonia.Desktop
             {
                 // Silent fail
             }
+        }
+
+        // Download a URL to a file, reporting progress like "Downloading update… 50 MB / 100 MB (50%)".
+        private static async Task DownloadWithProgress(string url, string destPath)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+
+            long? total = response.Content.Headers.ContentLength;
+            long downloaded = 0;
+            long lastReportedMb = -1;
+
+            using var stream = await response.Content.ReadAsStreamAsync();
+            using var file = File.Create(destPath);
+
+            var buffer = new byte[81920]; // 80 KB
+            int read;
+            while ((read = await stream.ReadAsync(buffer.AsMemory())) > 0)
+            {
+                await file.WriteAsync(buffer.AsMemory(0, read));
+                downloaded += read;
+
+                // Throttle UI updates to roughly once per megabyte.
+                long mb = downloaded / 1_000_000;
+                if (mb != lastReportedMb)
+                {
+                    lastReportedMb = mb;
+                    Report(FormatProgress(downloaded, total));
+                }
+            }
+
+            // Ensure the final (100%) state is shown.
+            Report(FormatProgress(downloaded, total));
+        }
+
+        // Format a download progress string, e.g. "Downloading update… 50 MB / 100 MB (50%)".
+        private static string FormatProgress(long downloaded, long? total)
+        {
+            double mb = downloaded / 1_000_000.0;
+            if (total is null or <= 0)
+                return $"Downloading update… {mb:0.##} MB";
+            double pct = Math.Min(100, downloaded * 100.0 / total.Value);
+            return $"Downloading update… {mb:0.##} MB / {total.Value / 1_000_000.0:0.##} MB ({pct:0}%)";
         }
     }
 

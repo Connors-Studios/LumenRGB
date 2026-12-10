@@ -32,8 +32,14 @@ namespace LumenRGB.UI.Avalonia.Desktop
                 // Launch task
                 _ = Task.Run(async () =>
                 {
-                    // Check for updates
+                    // Default status; UpdateChecker will update this at each stage.
                     splash.ViewModel.StatusText = "Checking for updates";
+
+                    // Report update status to the splash screen (marshalled to the UI thread).
+                    UpdateChecker.StatusReporter = text =>
+                        Dispatcher.UIThread.Post(() => splash.ViewModel.StatusText = text);
+
+                    // Check for updates (reports: checking → version → downloading → installing)
                     await UpdateChecker.CheckForUpdatesAsync();
 
                     // Switch to main window
