@@ -21,6 +21,13 @@ namespace LumenRGB.UI.Avalonia.Desktop
 
         private static void Report(string text) => StatusReporter?.Invoke(text);
 
+        // Report "Up to date" and pause briefly so the message is visible before the app continues.
+        private static async Task ReportUpToDateAsync()
+        {
+            Report("Up to date");
+            await Task.Delay(750);
+        }
+
         static UpdateChecker()
         {
             // Add a User-Agent header to avoid being blocked by some servers (e.g., GitHub)
@@ -49,12 +56,18 @@ namespace LumenRGB.UI.Avalonia.Desktop
                 // Compare versions to see if an update is needed
                 Report("Checking version…");
                 if (!IsNewer(manifest.Version))
+                {
+                    await ReportUpToDateAsync();
                     return;
+                }
 
                 // Select the correct file for the current platform
                 var file = SelectFileForPlatform(manifest);
                 if (file == null)
+                {
+                    await ReportUpToDateAsync();
                     return;
+                }
 
                 // Perform the update based on the platform
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
