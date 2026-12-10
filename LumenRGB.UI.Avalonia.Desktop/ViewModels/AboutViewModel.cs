@@ -1,6 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
@@ -25,23 +27,36 @@ namespace LumenRGB.UI.Avalonia.Desktop.ViewModels
         [ObservableProperty]
         private string runtimeInfo = "Runtime: " + GetRuntimeInfo();
 
-        // Helper method to get build date and format it as dd/MM/yyyy
+        // Helper method to get the build date and format it as dd/MM/yyyy.
+        // Prefers the build date embedded at compile time (set by CI via -p:BuildDate),
+        // falling back to the app folder's last write time (approximate for local/dev builds).
         private static string GetBuildDate()
         {
+            // 1) Build date embedded at compile time.
+            var embedded = typeof(AboutViewModel).Assembly
+                .GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "BuildDate")?.Value;
+
+            if (!string.IsNullOrWhiteSpace(embedded))
+            {
+                if (DateTime.TryParse(embedded, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+                    return dt.ToString("dd/MM/yyyy");
+                return embedded; // not a recognized date; show the raw value rather than losing it
+            }
+
+            // 2) Fallback: last write time of the app folder.
             try
             {
                 var path = AppContext.BaseDirectory;
-
-                if (string.IsNullOrWhiteSpace(path))
-                    return "Unknown";
-
-                var date = Directory.GetLastWriteTime(path);
-                return date.ToString("dd/MM/yyyy");
+                if (!string.IsNullOrWhiteSpace(path))
+                    return Directory.GetLastWriteTime(path).ToString("dd/MM/yyyy");
             }
             catch
             {
-                return "Unknown";
+                // fall through
             }
+
+            return "Unknown";
         }
 
         // Helper method to get OS information
