@@ -59,20 +59,48 @@ namespace LumenRGB.UI.Avalonia.Desktop
             }
         }
 
-        // Compare version strings to determine if the remote version is newer
+        // Compare versions to determine if the remote version is newer.
+        // Uses a proper numeric (major.minor.patch.build) comparison instead of a
+        // lexicographic string compare, so e.g. 0.1.10 is correctly newer than 0.1.9.
+        // A leading "v" and any pre-release ("-…") / build ("+…") suffix are ignored.
         private static bool IsNewer(string remote)
         {
             try
             {
-                // Get the local version from the assembly
+                // Get the local version from the assembly (numeric AssemblyVersion, e.g. 0.1.4.0)
                 var local = typeof(UpdateChecker).Assembly.GetName().Version?.ToString() ?? "0.0.0";
-                return string.Compare(remote, local, StringComparison.OrdinalIgnoreCase) > 0;
+                var r = ParseVersion(remote);
+                var l = ParseVersion(local);
+
+                for (int i = 0; i < 4; i++)
+                {
+                    if (r[i] != l[i])
+                        return r[i] > l[i];
+                }
+                return false; // equal → not newer
             }
             catch
             {
                 // In case of error, assume not newer
                 return false;
             }
+        }
+
+        // Parse a version string into [major, minor, patch, build], ignoring a
+        // leading "v" and any pre-release ("-…") or build ("+…") suffix.
+        private static int[] ParseVersion(string v)
+        {
+            v = v.Trim().TrimStart('v');
+            int dash = v.IndexOf('-');
+            if (dash >= 0) v = v.Substring(0, dash);
+            int plus = v.IndexOf('+');
+            if (plus >= 0) v = v.Substring(0, plus);
+
+            var parts = v.Split('.');
+            var result = new int[4];
+            for (int i = 0; i < parts.Length && i < 4; i++)
+                int.TryParse(parts[i], out result[i]);
+            return result;
         }
 
         // Select the correct update file for the current platform
