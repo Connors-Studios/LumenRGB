@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -60,24 +61,21 @@ namespace LumenRGB.UI.Avalonia.Desktop
         }
 
         // Compare versions to determine if the remote version is newer.
-        // Uses a proper numeric (major.minor.patch.build) comparison instead of a
-        // lexicographic string compare, so e.g. 0.1.10 is correctly newer than 0.1.9.
-        // A leading "v" and any pre-release ("-…") / build ("+…") suffix are ignored.
+        // Compares the numeric parts (major.minor.patch.build), then — for the same
+        // numeric version — the channel: alpha < beta < release (no suffix).
+        // e.g. 0.1.5-alpha < 0.1.5-beta < 0.1.5, and 0.1.10 > 0.1.9.
         private static bool IsNewer(string remote)
         {
             try
             {
-                // Get the local version from the assembly (numeric AssemblyVersion, e.g. 0.1.4.0)
-                var local = typeof(UpdateChecker).Assembly.GetName().Version?.ToString() ?? "0.0.0";
-                var r = ParseVersion(remote);
-                var l = ParseVersion(local);
+                // Local version from the InformationalVersion (keeps the -alpha/-beta suffix),
+                // falling back to the numeric AssemblyVersion.
+                var local = typeof(UpdateChecker).Assembly
+                    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                    ?? typeof(UpdateChecker).Assembly.GetName().Version?.ToString()
+                    ?? "0.0.0";
 
-                for (int i = 0; i < 4; i++)
-                {
-                    if (r[i] != l[i])
-                        return r[i] > l[i];
-                }
-                return false; // equal → not newer
+                return CompareVersions(remote, local) > 0;
             }
             catch
             {
@@ -86,21 +84,54 @@ namespace LumenRGB.UI.Avalonia.Desktop
             }
         }
 
-        // Parse a version string into [major, minor, patch, build], ignoring a
-        // leading "v" and any pre-release ("-…") or build ("+…") suffix.
-        private static int[] ParseVersion(string v)
+        // Returns > 0 if a is newer than b, < 0 if older, 0 if equal.
+        private static int CompareVersions(string a, string b)
         {
-            v = v.Trim().TrimStart('v');
+            var (aNum, aPre) = SplitVersion(a);
+            var (bNum, bPre) = SplitVersion(b);
+
+            // 1) Numeric parts (major.minor.patch.build)
+            for (int i = 0; i < 4; i++)
+            {
+                if (aNum[i] != bNum[i])
+                    return aNum[i] > bNum[i] ? 1 : -1;
+            }
+
+            // 2) Same numeric version → compare the channel (alpha < beta < release)
+            int ca = ChannelRank(aPre);
+            int cb = ChannelRank(bPre);
+            return ca == cb ? 0 : (ca > cb ? 1 : -1);
+        }
+
+        // Split "v0.1.5-beta+build" into ([0,1,5,0], "beta").
+        private static (int[] num, string pre) SplitVersion(string v)
+        {
+            v = (v ?? string.Empty).Trim().TrimStart('v');
+            string pre = string.Empty;
             int dash = v.IndexOf('-');
-            if (dash >= 0) v = v.Substring(0, dash);
+            if (dash >= 0)
+            {
+                pre = v.Substring(dash + 1);
+                v = v.Substring(0, dash);
+            }
             int plus = v.IndexOf('+');
             if (plus >= 0) v = v.Substring(0, plus);
 
             var parts = v.Split('.');
-            var result = new int[4];
+            var num = new int[4];
             for (int i = 0; i < parts.Length && i < 4; i++)
-                int.TryParse(parts[i], out result[i]);
-            return result;
+                int.TryParse(parts[i], out num[i]);
+            return (num, pre);
+        }
+
+        // Channel rank (higher = newer): alpha < beta < release (empty).
+        private static int ChannelRank(string pre)
+        {
+            if (string.IsNullOrEmpty(pre)) return 2; // release (stable)
+            pre = pre.ToLowerInvariant();
+            if (pre.StartsWith("alpha")) return 0;
+            if (pre.StartsWith("beta")) return 1;
+            return 1; // any other pre-release → treat as beta
         }
 
         // Select the correct update file for the current platform
