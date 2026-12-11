@@ -89,6 +89,11 @@ UninstallIcon "LumenRGB_arc_256.ico"
 ; Install Section
 ; ---------------------------------------
 Section "Install"
+  ; Remove any files left over from a previous version. An in-place update only
+  ; overwrites files that are still shipped, so anything we've stopped shipping
+  ; (e.g. the PDBs we no longer publish) would otherwise linger in the folder.
+  RMDir /r "$INSTDIR"
+
   SetOutPath "$INSTDIR"
 
   ; Install published files
