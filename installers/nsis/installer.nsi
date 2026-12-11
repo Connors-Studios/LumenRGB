@@ -60,10 +60,10 @@ InstallDirRegKey HKLM "Software\LumenRGB" "InstallLocation"
 
 ; Version + Company Info
 VIAddVersionKey "ProductName" "LumenRGB"
-VIAddVersionKey "CompanyName" "Connor Studios"
+VIAddVersionKey "CompanyName" "Connors Studios"
 VIAddVersionKey "FileDescription" "LumenRGB Lighting Control"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "© Connor Studios"
+VIAddVersionKey "LegalCopyright" "© Connors Studios"
 VIProductVersion "${VERSION_NUMERIC}"
 
 ; Embed installer + uninstaller icon
