@@ -32,16 +32,18 @@ jobs:
     - name: Restore
       run: dotnet restore LumenRGB.UI.Avalonia.Desktop/LumenRGB.UI.Avalonia.Desktop.csproj
 
-    - name: Publish self-contained
+    - name: Publish self-contained (multi-file)
       run: |
         dotnet publish LumenRGB.UI.Avalonia.Desktop/LumenRGB.UI.Avalonia.Desktop.csproj \
           -c Release \
           -r ${{ matrix.rid }} \
           --self-contained true \
-          -p:PublishSingleFile=true \
-          -p:IncludeNativeLibrariesForSelfExtract=true \
           -p:Version=${{ env.VERSION }} \
           -p:BuildDate="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+    - name: Remove PDBs
+      run: |
+        find LumenRGB.UI.Avalonia.Desktop/bin/Release/net10.0/${{ matrix.rid }}/publish/ -name '*.pdb' -delete
 
     - name: Upload published output
       uses: actions/upload-artifact@v4
