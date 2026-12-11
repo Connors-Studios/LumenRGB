@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="LumenRGB.CLI/LumenRGB.CLI.csproj" Id="7c22abaa-e7fe-4ca8-8f04-3e0a1e8facbe" />
   <Project Path="LumenRGB.Core/LumenRGB.Core.csproj" />
   <Project Path="LumenRGB.UI.Avalonia.Desktop/LumenRGB.UI.Avalonia.Desktop.csproj" />
   <Project Path="LumenRGB.UI.Avalonia.Mobile/LumenRGB.UI.Avalonia.Mobile.Android/LumenRGB.UI.Avalonia.Mobile.Android.csproj" Id="31ab60b4-981e-4a80-b6bd-7d20b0fab19e">
