@@ -112,7 +112,7 @@ Section "Install"
 
   ; Register in Windows Apps & Features
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumenRGB" "DisplayName" "LumenRGB"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumenRGB" "Publisher" "Connor Studios"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumenRGB" "Publisher" "Connors Studios"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumenRGB" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumenRGB" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumenRGB" "UninstallString" "$INSTDIR\Uninstall.exe"
