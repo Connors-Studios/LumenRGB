@@ -1,28 +1,49 @@
 ﻿using LumenRGB.Core.Discovery;
 
-var command = args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty;
-
-switch (command)
+// One-shot mode: a command was given on the command line — run it and exit.
+if (args.Length > 0)
 {
-    case "discover":
-        return Discover();
+    return RunCommand(args[0], args.Skip(1).ToArray());
+}
 
-    case "help":
-    case "--help":
-    case "-h":
-        PrintUsage();
-        return 0;
+// Interactive mode: prompt for commands until 'exit' is typed (or EOF).
+Console.WriteLine("LumenRGB CLI — type 'help' for commands, 'exit' to quit.");
+while (true)
+{
+    Console.Write("lumenrgb> ");
+    var line = Console.ReadLine();
+    if (line is null) break; // EOF (Ctrl+Z / piped input)
 
-    default:
-        if (args.Length == 0)
-        {
+    var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    if (parts.Length == 0) continue;
+
+    if (parts[0].ToLowerInvariant() is "exit" or "quit")
+        break;
+
+    RunCommand(parts[0], parts.Skip(1).ToArray());
+}
+
+return 0;
+
+static int RunCommand(string command, string[] _args)
+{
+    switch (command.ToLowerInvariant())
+    {
+        case "discover":
+            return Discover();
+
+        case "help":
+        case "--help":
+        case "-h":
+            PrintUsage();
+            return 0;
+
+        default:
+            Console.Error.WriteLine($"Unknown command: {command}");
+            Console.Error.WriteLine();
             PrintUsage();
             return 1;
-        }
-        Console.Error.WriteLine($"Unknown command: {args[0]}");
-        Console.Error.WriteLine();
-        PrintUsage();
-        return 1;
+    }
 }
 
 static int Discover()
@@ -51,9 +72,12 @@ static void PrintUsage()
 {
     Console.WriteLine("LumenRGB CLI");
     Console.WriteLine();
-    Console.WriteLine("Usage: LumenRGB.CLI <command>");
+    Console.WriteLine("Usage: LumenRGB.CLI [command]");
+    Console.WriteLine();
+    Console.WriteLine("Run with no command for an interactive prompt (type 'exit' to quit).");
     Console.WriteLine();
     Console.WriteLine("Commands:");
     Console.WriteLine("  discover    Discover LumenRGB devices on the network (mDNS)");
     Console.WriteLine("  help        Show this help");
+    Console.WriteLine("  exit        Exit the interactive prompt");
 }
